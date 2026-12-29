@@ -27,4 +27,5 @@ export type Auth = {
     canViewPharmacy: boolean;
     isAdmin: boolean;
     canViewUsers: boolean;
+    canViewSecurityReports: boolean;
 };
