@@ -4,6 +4,14 @@ import { index as billingIndex } from '@/routes/billing';
 import HandOverController from '@/actions/App/Http/Controllers/HandOverController';
 import { HandOverPanel } from '@/components/handover-panel';
 import type { HandOverPatient } from '@/components/handover-panel';
+import {
+    ChargeList,
+    ChargeStateBadge,
+} from '@/components/billing/ChargeList';
+import type {
+    ChargeDisplayState,
+    ChargeListItem,
+} from '@/components/billing/ChargeList';
 import { VoidButton } from '@/components/void-button';
 import { Form, Head, Link, router } from '@inertiajs/react';
 import BillingController from '@/actions/App/Http/Controllers/BillingController';
@@ -33,6 +41,7 @@ type Charge = {
     quantity: number;
     unit_price: string;
     total_amount: string;
+    display_state: ChargeDisplayState;
     charged_at: string;
 };
 
@@ -57,15 +66,7 @@ type PendingVisit = {
     charge_groups: ChargeGroup[];
 };
 
-type InvoiceItem = {
-    id: string;
-    description: string;
-    quantity: number;
-    unit_price: string;
-    total_amount: string;
-    status: string;
-    voidable: boolean;
-};
+type InvoiceItem = ChargeListItem;
 
 type Payment = {
     id: string;
@@ -574,29 +575,36 @@ export default function BillingIndex({
                                                                     className="flex flex-wrap justify-between gap-2 text-sm"
                                                                 >
                                                                     <span>
-                                                                        {canCreateInvoices && (
-                                                                            <input
-                                                                                type="checkbox"
-                                                                                name="charge_ids[]"
-                                                                                value={
-                                                                                    charge.id
+                                                                        <span className="flex flex-wrap items-center gap-2">
+                                                                            {canCreateInvoices && (
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    name="charge_ids[]"
+                                                                                    value={
+                                                                                        charge.id
+                                                                                    }
+                                                                                    form={`invoice-${visit.id}-${group.currency}`}
+                                                                                    // The patient chooses each medicine, so none is pre-ticked.
+                                                                                    defaultChecked={
+                                                                                        !charge.prescription_id
+                                                                                    }
+                                                                                    aria-label={`Include ${charge.service}`}
+                                                                                    className="mr-2"
+                                                                                />
+                                                                            )}
+                                                                            {
+                                                                                charge.service
+                                                                            }{' '}
+                                                                            ×{' '}
+                                                                            {
+                                                                                charge.quantity
+                                                                            }
+                                                                            <ChargeStateBadge
+                                                                                state={
+                                                                                    charge.display_state
                                                                                 }
-                                                                                form={`invoice-${visit.id}-${group.currency}`}
-                                                                                // The patient chooses each medicine, so none is pre-ticked.
-                                                                                defaultChecked={
-                                                                                    !charge.prescription_id
-                                                                                }
-                                                                                aria-label={`Include ${charge.service}`}
-                                                                                className="mr-2"
                                                                             />
-                                                                        )}
-                                                                        {
-                                                                            charge.service
-                                                                        }{' '}
-                                                                        ×{' '}
-                                                                        {
-                                                                            charge.quantity
-                                                                        }
+                                                                        </span>
                                                                     </span>
                                                                     <span>
                                                                         {formatAmount(
@@ -785,75 +793,24 @@ export default function BillingIndex({
                                     </CardHeader>
                                     <CardContent className="grid gap-4">
                                         <div className="grid gap-2">
-                                            <div className="overflow-x-auto rounded-md border">
-                                                <table className="w-full min-w-[32rem] text-left text-sm">
-                                                    <thead className="bg-muted/50">
-                                                        <tr>
-                                                            <th className="px-3 py-2 font-medium">
-                                                                Item
-                                                            </th>
-                                                            <th className="px-3 py-2 font-medium">
-                                                                Quantity
-                                                            </th>
-                                                            <th className="px-3 py-2 font-medium">
-                                                                Unit price
-                                                            </th>
-                                                            <th className="px-3 py-2 text-right font-medium">
-                                                                Total
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {invoice.items.map(
-                                                            (item) => (
-                                                                <tr
-                                                                    key={
-                                                                        item.id
-                                                                    }
-                                                                    className="border-t"
-                                                                >
-                                                                    <td className="px-3 py-2">
-                                                                        {
-                                                                            item.description
-                                                                        }
-                                                                        {canVoid &&
-                                                                            item.voidable && (
-                                                                                <VoidButton
-                                                                                    form={BillingController.voidItem.form(
-                                                                                        item.id,
-                                                                                    )}
-                                                                                />
-                                                                            )}
-                                                                        {item.status ===
-                                                                            'void' && (
-                                                                            <span className="ml-2 text-xs text-muted-foreground">
-                                                                                Voided
-                                                                            </span>
-                                                                        )}
-                                                                    </td>
-                                                                    <td className="px-3 py-2">
-                                                                        {
-                                                                            item.quantity
-                                                                        }
-                                                                    </td>
-                                                                    <td className="px-3 py-2">
-                                                                        {formatAmount(
-                                                                            invoice.currency,
-                                                                            item.unit_price,
-                                                                        )}
-                                                                    </td>
-                                                                    <td className="px-3 py-2 text-right">
-                                                                        {formatAmount(
-                                                                            invoice.currency,
-                                                                            item.total_amount,
-                                                                        )}
-                                                                    </td>
-                                                                </tr>
-                                                            ),
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
+                                            <ChargeList
+                                                items={invoice.items}
+                                                formatAmount={(amount) =>
+                                                    formatAmount(
+                                                        invoice.currency,
+                                                        amount,
+                                                    )
+                                                }
+                                                renderAction={(item) =>
+                                                    canVoid && item.voidable ? (
+                                                        <VoidButton
+                                                            form={BillingController.voidItem.form(
+                                                                item.id,
+                                                            )}
+                                                        />
+                                                    ) : null
+                                                }
+                                            />
                                             <div className="grid justify-items-end gap-1 text-sm">
                                                 <p>
                                                     Total:{' '}

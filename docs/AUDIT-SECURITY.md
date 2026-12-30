@@ -13,6 +13,10 @@ showing another facility's records.
 - `AuthenticateUser` records `login.failed` for `unknown_facility`,
   `unknown_branch`, `unknown_user`, `bad_password`, and
   `branch_access_denied`.
+- `StationRooms` records `room.viewed` when a user opens a specific room from a
+  station queue. The subject is the room, and metadata contains its ID, room
+  type, and station. Each user-room pair is recorded once per session; the
+  default all-rooms view is not logged.
 - `login.failed` is an `audit_logs.event` value, not a separately dispatched
   Laravel event. The row has a UUID `id`, nullable `facility_id` and `user_id`,
   event name, nullable subject fields, JSON metadata, IP address, user agent,
@@ -116,5 +120,5 @@ Run the seeder and browser checks only on a disposable local database.
 
 ## Next steps
 
-Room queue-view auditing is planned next. Module entitlement and security-report
+Room queue-view auditing is now built. Module entitlement and security-report
 retention remain open product decisions.

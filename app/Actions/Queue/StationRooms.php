@@ -2,6 +2,7 @@
 
 namespace App\Actions\Queue;
 
+use App\Actions\Audit\RecordAuditEvent;
 use App\Models\QueueEntry;
 use App\Models\Room;
 use App\Models\Visit;
@@ -15,6 +16,8 @@ use Illuminate\Support\Collection;
  */
 class StationRooms
 {
+    public function __construct(private RecordAuditEvent $recordAuditEvent) {}
+
     /**
      * The active rooms of this type in the user's branch, for use in whereIn().
      *
@@ -62,9 +65,33 @@ class StationRooms
      *
      * @param  Collection<int, array{id: string, name: string, patients: int}>  $tabs
      */
-    public function selected(Request $request, Collection $tabs): ?string
+    public function selected(Request $request, Collection $tabs, string $type): ?string
     {
-        return $tabs->firstWhere('id', $request->query('room'))['id'] ?? null;
+        $roomId = $tabs->firstWhere('id', $request->query('room'))['id'] ?? null;
+
+        if ($roomId === null) {
+            return null;
+        }
+
+        $room = $this->query($request, $type)->whereKey($roomId)->firstOrFail();
+        $auditKey = 'audit.room.'.$request->user()->id.'.'.$room->id;
+
+        if (! $request->session()->get($auditKey)) {
+            $this->recordAuditEvent->handle(
+                $request->user(),
+                'room.viewed',
+                $request,
+                subject: $room,
+                metadata: [
+                    'room_id' => $room->id,
+                    'room_type' => $room->type,
+                    'station' => $request->route()->getName(),
+                ],
+            );
+            $request->session()->put($auditKey, true);
+        }
+
+        return $room->id;
     }
 
     /**

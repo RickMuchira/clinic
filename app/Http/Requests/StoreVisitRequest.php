@@ -42,6 +42,7 @@ class StoreVisitRequest extends FormRequest
             ],
             'member_number' => ['nullable', 'string', 'max:100'],
             'emergency' => ['required', 'boolean'],
+            'is_revisit' => ['sometimes', 'boolean'],
             'triage_room_id' => [
                 'nullable',
                 'uuid',
