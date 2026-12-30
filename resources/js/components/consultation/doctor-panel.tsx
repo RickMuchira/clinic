@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { ClinicalSection } from '@/components/consultation/clinical-section';
 import { sections } from '@/components/consultation/types';
 import type { ClinicalEntry } from '@/components/consultation/types';
@@ -15,6 +16,35 @@ type Vitals = {
     abnormal_flags: string[];
     notes: string | null;
 };
+
+const guidance = [
+    'Add one item at a time; each entry saves separately.',
+    'Use Complaints for the chief complaint and History of presenting illness for the HPI.',
+    'Medical, surgical, family, social and economic history each have their own section.',
+    'Record allergies here; they are highlighted at the top of the visit.',
+    'Use Impressions for working diagnoses; confirmed diagnoses are added in the Diagnoses panel.',
+    'Review vitals and previous visits before recording your note.',
+];
+
+function PanelGuide() {
+    return (
+        <Card className="gap-2 py-3 text-xs text-muted-foreground shadow-none">
+            <CardHeader className="px-4">
+                <CardTitle className="flex items-center gap-1.5">
+                    <Info className="size-3.5" aria-hidden="true" />
+                    How to use this panel
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="px-4">
+                <ul className="grid list-disc gap-x-8 gap-y-0.5 pl-4 md:grid-cols-2">
+                    {guidance.map((line) => (
+                        <li key={line}>{line}</li>
+                    ))}
+                </ul>
+            </CardContent>
+        </Card>
+    );
+}
 
 function VitalsStrip({ vitals }: { vitals: Vitals }) {
     const bmi =
@@ -103,6 +133,7 @@ export function DoctorPanel({
                 <CardTitle>Doctor's panel</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-6">
+                <PanelGuide />
                 {vitals ? (
                     <VitalsStrip vitals={vitals} />
                 ) : (
