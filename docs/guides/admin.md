@@ -10,7 +10,7 @@ reference data.
 3. Assign a role belonging to the same facility.
 4. Set active / inactive. Inactive users cannot log in.
 5. Reset a forgotten password from the user edit page.
-   - There is no email password reset; the admin does it here.
+    - There is no email password reset; the admin does it here.
 6. Passwords are stored hashed and usernames are stored in lowercase.
 
 ## Branch access
@@ -32,3 +32,4 @@ reference data.
 
 ```bash
 php artisan icd:import
+```

@@ -37,8 +37,7 @@ class TriageController extends Controller
             ->where('branch_id', $branchId)
             ->whereIn('status', ['waiting', 'triaged']);
         $rooms = $stations->tabs($request, 'triage', $atTriage);
-        // An unknown or switched-off room falls back to showing all of them.
-        $selectedRoomId = $rooms->firstWhere('id', $request->query('room'))['id'] ?? null;
+        $selectedRoomId = $stations->selected($request, $rooms, 'triage');
 
         $queueEntries = (clone $atTriage)
             ->whereIn('room_id', $selectedRoomId === null ? $stations->ids($request, 'triage') : [$selectedRoomId])

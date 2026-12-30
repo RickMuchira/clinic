@@ -41,8 +41,7 @@ class ConsultationController extends Controller
             ->where('branch_id', $branchId)
             ->awaitingDoctor();
         $rooms = $stations->tabs($request, 'consultation', $awaiting);
-        // An unknown or switched-off room falls back to showing all of them.
-        $selectedRoomId = $rooms->firstWhere('id', $request->query('room'))['id'] ?? null;
+        $selectedRoomId = $stations->selected($request, $rooms, 'consultation');
         $shownRoomIds = $selectedRoomId === null ? $stations->ids($request, 'consultation') : [$selectedRoomId];
 
         $queueEntries = (clone $awaiting)

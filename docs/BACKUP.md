@@ -22,3 +22,4 @@ Run manually:
 
 ```bash
 scripts/backup.sh --dest /mnt/usb/clinic-backups --keep 14
+```

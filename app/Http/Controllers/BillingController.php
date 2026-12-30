@@ -24,12 +24,14 @@ use App\Models\ExchangeRate;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
+use App\Models\Prescription;
 use App\Models\QueueEntry;
 use App\Models\Visit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,7 +70,7 @@ class BillingController extends Controller
             ->get();
 
         $rooms = $stations->tabs($request, 'billing', QueueEntry::query()->where('status', '!=', 'completed'));
-        $selectedRoomId = $stations->selected($request, $rooms);
+        $selectedRoomId = $stations->selected($request, $rooms, 'billing');
 
         // A room tab narrows who is waiting. Invoices stay complete, so receipts remain findable.
         $pendingVisits = Visit::query()
@@ -96,46 +98,53 @@ class BillingController extends Controller
             ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->paginate(25, ['*'], 'pending_page')
-            ->withQueryString()
-            ->through(fn (Visit $visit): array => [
-                'id' => $visit->id,
-                'started_at' => $visit->started_at->toIso8601String(),
-                'emergency' => $visit->emergency,
-                'waiting_for_lab' => QueueEntry::query()
-                    ->where('facility_id', $visit->facility_id)
-                    ->where('visit_id', $visit->id)
-                    ->whereNotNull('return_room_id')
-                    ->whereHas('room', fn (Builder $query): Builder => $query->where('type', 'billing'))
-                    ->exists(),
-                'patient' => [
-                    'name' => $visit->patient->name,
-                    'patient_number' => $visit->patient->patient_number,
-                ],
-                'payer' => [
-                    'name' => $visit->payer?->name ?? 'Cash',
-                    'type' => $visit->payer?->type ?? 'cash',
-                ],
-                'charge_groups' => $visit->charges
-                    ->groupBy(fn (Charge $charge): string => strtoupper($charge->currency))
-                    ->map(fn ($charges, string $currency): array => [
-                        'currency' => $currency,
-                        'charges' => $charges
-                            ->map(fn (Charge $charge): array => [
-                                'id' => $charge->id,
-                                'prescription_id' => $charge->charge_source_type === 'prescription' ? $charge->charge_source_id : null,
-                                'service' => $charge->service->name,
-                                'voidable' => in_array($charge->charge_source_type, ReverseChargeSource::VOIDABLE, true),
-                                'quantity' => $charge->quantity,
-                                'unit_price' => $charge->unit_price,
-                                'total_amount' => $charge->total_amount,
-                                'charged_at' => $charge->charged_at->toIso8601String(),
-                            ])
-                            ->values()
-                            ->all(),
-                    ])
-                    ->values()
-                    ->all(),
-            ]);
+            ->withQueryString();
+
+        $pendingDispensedPrescriptionIds = $this->dispensedPrescriptionIds(
+            $pendingVisits->getCollection()->flatMap(fn (Visit $visit) => $visit->charges),
+            $facilityId,
+        );
+
+        $pendingVisits->through(fn (Visit $visit): array => [
+            'id' => $visit->id,
+            'started_at' => $visit->started_at->toIso8601String(),
+            'emergency' => $visit->emergency,
+            'waiting_for_lab' => QueueEntry::query()
+                ->where('facility_id', $visit->facility_id)
+                ->where('visit_id', $visit->id)
+                ->whereNotNull('return_room_id')
+                ->whereHas('room', fn (Builder $query): Builder => $query->where('type', 'billing'))
+                ->exists(),
+            'patient' => [
+                'name' => $visit->patient->name,
+                'patient_number' => $visit->patient->patient_number,
+            ],
+            'payer' => [
+                'name' => $visit->payer?->name ?? 'Cash',
+                'type' => $visit->payer?->type ?? 'cash',
+            ],
+            'charge_groups' => $visit->charges
+                ->groupBy(fn (Charge $charge): string => strtoupper($charge->currency))
+                ->map(fn ($charges, string $currency): array => [
+                    'currency' => $currency,
+                    'charges' => $charges
+                        ->map(fn (Charge $charge): array => [
+                            'id' => $charge->id,
+                            'prescription_id' => $charge->charge_source_type === 'prescription' ? $charge->charge_source_id : null,
+                            'service' => $charge->service->name,
+                            'voidable' => in_array($charge->charge_source_type, ReverseChargeSource::VOIDABLE, true),
+                            'quantity' => $charge->quantity,
+                            'unit_price' => $charge->unit_price,
+                            'total_amount' => $charge->total_amount,
+                            'display_state' => $this->displayState($charge, $pendingDispensedPrescriptionIds),
+                            'charged_at' => $charge->charged_at->toIso8601String(),
+                        ])
+                        ->values()
+                        ->all(),
+                ])
+                ->values()
+                ->all(),
+        ]);
 
         $invoices = Invoice::query()
             ->where('facility_id', $facilityId)
@@ -144,75 +153,91 @@ class BillingController extends Controller
             ->with([
                 'visit.patient:id,facility_id,patient_number,name',
                 'payer:id,facility_id,name,type',
-                'items.charge:id,facility_id,charge_source_type',
+                'items.charge:id,facility_id,status,charge_source_type,charge_source_id',
                 'payments',
             ])
             ->orderByDesc('issued_at')
             ->orderByDesc('id')
             ->paginate(25, ['*'], 'invoice_page')
-            ->withQueryString()
-            ->through(function (Invoice $invoice) use ($conversionRates): array {
-                $totalMinorUnits = BillingAmount::toMinorUnits((string) $invoice->total_amount);
-                $paidMinorUnits = $this->paidMinorUnits($invoice);
+            ->withQueryString();
 
-                if ($paidMinorUnits > $totalMinorUnits) {
-                    throw new RuntimeException('The invoice has payments exceeding its total.');
-                }
+        $invoiceCharges = $invoices->getCollection()
+            ->flatMap(fn (Invoice $invoice) => $invoice->items->map(fn (InvoiceItem $item) => $item->charge))
+            ->filter(fn ($charge): bool => $charge instanceof Charge)
+            ->values();
+        $invoiceDispensedPrescriptionIds = $this->dispensedPrescriptionIds($invoiceCharges, $facilityId);
 
-                return [
-                    'id' => $invoice->id,
-                    'invoice_number' => $invoice->invoice_number,
-                    'claim_id' => $invoice->claim_id,
-                    'currency' => $invoice->currency,
-                    'total_amount' => $invoice->total_amount,
-                    'paid_amount' => BillingAmount::fromMinorUnits($paidMinorUnits),
-                    'balance' => BillingAmount::fromMinorUnits($totalMinorUnits - $paidMinorUnits),
-                    'status' => $invoice->status,
-                    'issued_at' => $invoice->issued_at?->toIso8601String(),
-                    'patient' => [
-                        'name' => $invoice->visit->patient->name,
-                        'patient_number' => $invoice->visit->patient->patient_number,
-                    ],
-                    'payer' => [
-                        'name' => $invoice->payer?->name ?? 'Cash',
-                        'type' => $invoice->payer?->type ?? 'cash',
-                    ],
-                    'items' => $invoice->items
-                        ->map(fn (InvoiceItem $item): array => [
+        $invoices->through(function (Invoice $invoice) use ($conversionRates, $invoiceDispensedPrescriptionIds): array {
+            $totalMinorUnits = BillingAmount::toMinorUnits((string) $invoice->total_amount);
+            $paidMinorUnits = $this->paidMinorUnits($invoice);
+
+            if ($paidMinorUnits > $totalMinorUnits) {
+                throw new RuntimeException('The invoice has payments exceeding its total.');
+            }
+
+            return [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'claim_id' => $invoice->claim_id,
+                'currency' => $invoice->currency,
+                'total_amount' => $invoice->total_amount,
+                'paid_amount' => BillingAmount::fromMinorUnits($paidMinorUnits),
+                'balance' => BillingAmount::fromMinorUnits($totalMinorUnits - $paidMinorUnits),
+                'status' => $invoice->status,
+                'issued_at' => $invoice->issued_at?->toIso8601String(),
+                'patient' => [
+                    'name' => $invoice->visit->patient->name,
+                    'patient_number' => $invoice->visit->patient->patient_number,
+                ],
+                'payer' => [
+                    'name' => $invoice->payer?->name ?? 'Cash',
+                    'type' => $invoice->payer?->type ?? 'cash',
+                ],
+                'items' => $invoice->items
+                    ->map(function (InvoiceItem $item) use ($invoiceDispensedPrescriptionIds): array {
+                        $charge = $item->charge;
+
+                        if ($charge === null) {
+                            throw new RuntimeException('An invoice item must reference a charge.');
+                        }
+
+                        return [
                             'id' => $item->id,
                             'description' => $item->description,
                             'quantity' => $item->quantity,
                             'unit_price' => $item->unit_price,
                             'total_amount' => $item->total_amount,
                             'status' => $item->status,
+                            'display_state' => $this->displayState($charge, $invoiceDispensedPrescriptionIds),
                             'voidable' => $item->status === 'active'
-                                && in_array($item->charge?->charge_source_type, ReverseChargeSource::VOIDABLE, true),
-                        ])
-                        ->values()
-                        ->all(),
-                    'payments' => $invoice->payments
-                        ->map(fn (Payment $payment): array => [
-                            'id' => $payment->id,
-                            'method' => $payment->method,
-                            'currency' => $payment->currency,
-                            'amount' => $payment->amount,
-                            'invoice_amount' => $payment->invoice_amount,
-                            'paid_at' => $payment->paid_at->toIso8601String(),
-                            'receipt_url' => route('billing.payments.receipt', $payment),
-                        ])
-                        ->values()
-                        ->all(),
-                    'payment_currencies' => $this->paymentCurrencies(
-                        $invoice->currency,
-                        $conversionRates,
-                    ),
-                    'payment_exchange_rates' => $this->paymentExchangeRates(
-                        $invoice->currency,
-                        $conversionRates,
-                    ),
-                    'payment_idempotency_key' => Str::uuid()->toString(),
-                ];
-            });
+                                && in_array($charge->charge_source_type, ReverseChargeSource::VOIDABLE, true),
+                        ];
+                    })
+                    ->values()
+                    ->all(),
+                'payments' => $invoice->payments
+                    ->map(fn (Payment $payment): array => [
+                        'id' => $payment->id,
+                        'method' => $payment->method,
+                        'currency' => $payment->currency,
+                        'amount' => $payment->amount,
+                        'invoice_amount' => $payment->invoice_amount,
+                        'paid_at' => $payment->paid_at->toIso8601String(),
+                        'receipt_url' => route('billing.payments.receipt', $payment),
+                    ])
+                    ->values()
+                    ->all(),
+                'payment_currencies' => $this->paymentCurrencies(
+                    $invoice->currency,
+                    $conversionRates,
+                ),
+                'payment_exchange_rates' => $this->paymentExchangeRates(
+                    $invoice->currency,
+                    $conversionRates,
+                ),
+                'payment_idempotency_key' => Str::uuid()->toString(),
+            ];
+        });
 
         return Inertia::render('billing/index', [
             'rooms' => $rooms,
@@ -435,6 +460,56 @@ class BillingController extends Controller
                     ->where('facility_id', $facilityId)
                     ->select('charge_id'),
             );
+    }
+
+    /**
+     * @param  Collection<int, Charge>  $charges
+     * @return array<string, true>
+     */
+    private function dispensedPrescriptionIds(Collection $charges, string $facilityId): array
+    {
+        $prescriptionIds = $charges
+            ->filter(fn (Charge $charge): bool => $charge->charge_source_type === 'prescription')
+            ->pluck('charge_source_id')
+            ->unique()
+            ->values();
+
+        if ($prescriptionIds->isEmpty()) {
+            return [];
+        }
+
+        return array_fill_keys(
+            Prescription::query()
+                ->where('facility_id', $facilityId)
+                ->whereIn('id', $prescriptionIds)
+                ->where('status', 'dispensed')
+                ->pluck('id')
+                ->all(),
+            true,
+        );
+    }
+
+    /**
+     * @param  array<string, true>  $dispensedPrescriptionIds
+     */
+    private function displayState(Charge $charge, array $dispensedPrescriptionIds): string
+    {
+        if ($charge->status === 'void') {
+            return 'voided';
+        }
+
+        if (
+            $charge->charge_source_type === 'prescription' &&
+            isset($dispensedPrescriptionIds[$charge->charge_source_id])
+        ) {
+            return 'dispensed';
+        }
+
+        return match ($charge->status) {
+            'paid' => 'paid',
+            'invoiced' => 'invoiced',
+            default => 'pending',
+        };
     }
 
     /**

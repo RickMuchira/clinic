@@ -70,7 +70,7 @@ class LaboratoryController extends Controller
             ->values();
 
         $rooms = $stations->tabs($request, 'laboratory', QueueEntry::query()->whereKey($entries->pluck('id')));
-        $selectedRoomId = $stations->selected($request, $rooms);
+        $selectedRoomId = $stations->selected($request, $rooms, 'laboratory');
         // Patients not yet sent to a lab room appear under All rooms only.
         $allCount = $entries->count();
 

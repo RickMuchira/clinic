@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $payer_id
  * @property string $status
  * @property bool $emergency
+ * @property bool $is_revisit
  * @property Carbon $started_at
  * @property Carbon|null $closed_at
  * @property string|null $closed_reason
@@ -35,6 +36,7 @@ use Illuminate\Support\Carbon;
     'member_number',
     'status',
     'emergency',
+    'is_revisit',
     'started_at',
     'closed_at',
     'closed_reason',
@@ -53,6 +55,7 @@ class Visit extends Model
     {
         return [
             'emergency' => 'boolean',
+            'is_revisit' => 'boolean',
             'started_at' => 'datetime',
             'closed_at' => 'datetime',
         ];

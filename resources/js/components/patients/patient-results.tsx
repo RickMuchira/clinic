@@ -240,6 +240,20 @@ export default function PatientResults({
                                                 queue
                                             </label>
 
+                                            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                                                <input
+                                                    type="hidden"
+                                                    name="is_revisit"
+                                                    value="0"
+                                                />
+                                                <input
+                                                    type="checkbox"
+                                                    name="is_revisit"
+                                                    value="1"
+                                                />
+                                                Revisiting patient
+                                            </label>
+
                                             <div className="sm:col-span-2">
                                                 <Button disabled={processing}>
                                                     Start visit

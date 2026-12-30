@@ -18,9 +18,9 @@ tests, prescribes medicines, and finishes the consultation.
 
 1. Enter the chief complaint and consultation notes.
 2. Add one or more **diagnoses**:
-   - Search the ICD-11 picker.
-   - Select the diagnosis code and title.
-   - Add later diagnoses if needed.
+    - Search the ICD-11 picker.
+    - Select the diagnosis code and title.
+    - Add later diagnoses if needed.
 3. Save.
 
 ## Order lab tests

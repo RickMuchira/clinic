@@ -62,6 +62,7 @@ class StartVisit
                 'member_number' => $memberNumber,
                 'status' => 'open',
                 'emergency' => $data['emergency'],
+                'is_revisit' => $data['is_revisit'] ?? false,
                 'started_at' => now(),
             ]);
 

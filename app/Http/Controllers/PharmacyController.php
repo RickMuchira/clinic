@@ -134,7 +134,7 @@ class PharmacyController extends Controller
         $rooms = $stations->tabs($request, 'pharmacy', QueueEntry::query()
             ->where('status', 'consulted')
             ->whereNull('return_room_id'));
-        $selectedRoomId = $stations->selected($request, $rooms);
+        $selectedRoomId = $stations->selected($request, $rooms, 'pharmacy');
 
         return Inertia::render('pharmacy/index', [
             'patients' => $patientsInRoom->handle($stations->shown($request, 'pharmacy', $selectedRoomId)),

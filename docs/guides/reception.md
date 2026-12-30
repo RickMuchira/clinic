@@ -26,8 +26,8 @@ Reception finds or registers the patient, starts the visit, and sends them to th
 
 1. Open the patient and choose **Start visit**.
 2. Select the **payer**:
-   - **Cash** — patient pays at the cashier.
-   - **Sponsor / Insurer** — covered by an organisation.
+    - **Cash** — patient pays at the cashier.
+    - **Sponsor / Insurer** — covered by an organisation.
 3. Select the consultation service.
 4. Mark **Emergency** only when the patient must skip the queue and fee gate.
 5. Save.
@@ -39,9 +39,9 @@ Reception finds or registers the patient, starts the visit, and sends them to th
 3. Non-emergencies wait in check-in order — do not send someone out of turn
    unless there is a clinical reason. If you do, enter the reason.
 4. Tell the patient where to wait or go next:
-   - Cash patient → cashier first for the consultation fee.
-   - Insured / sponsor patient → triage room.
-   - Emergency → straight to triage.
+    - Cash patient → cashier first for the consultation fee.
+    - Insured / sponsor patient → triage room.
+    - Emergency → straight to triage.
 
 ## End of shift
 

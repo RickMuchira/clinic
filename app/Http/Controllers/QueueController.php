@@ -30,7 +30,7 @@ class QueueController extends Controller
             ->where('branch_id', $branchId)
             ->with([
                 'patient:id,facility_id,branch_id,patient_number,name,phone',
-                'visit:id,facility_id,branch_id,patient_id,payer_id,status,emergency,started_at',
+                'visit:id,facility_id,branch_id,patient_id,payer_id,status,emergency,is_revisit,started_at',
                 'visit.payer:id,name,type',
                 'room:id,facility_id,name,type',
                 'fromRoom:id,facility_id,name',
@@ -55,6 +55,7 @@ class QueueController extends Controller
             'triage_room_id' => $entry->room?->type === 'triage' ? $entry->room_id : null,
             'destination_room' => $entry->destinationRoom?->name,
             'emergency' => $entry->emergency,
+            'is_revisit' => $entry->visit->is_revisit,
             'queued_at' => $entry->queued_at->toIso8601String(),
             'from_room' => $entry->fromRoom?->name,
             'waiting_minutes' => $entry->arrived_at === null

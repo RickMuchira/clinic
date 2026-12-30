@@ -2,22 +2,21 @@
 
 Short, role-based guides for running the clinic day to day.
 
-| Role | Guide | Main job |
-| --- | --- | --- |
-| Reception | [reception.md](reception.md) | Find or register patients, start visits, send to queue |
-| Cashier | [cashier.md](cashier.md) | Invoices, payments, receipts, voiding, shift cash count |
-| Triage / Nurse | [triage.md](triage.md) | Vitals, procedures, triage room assignment |
-| Doctor | [doctor.md](doctor.md) | Consultation notes, diagnoses, lab orders, prescriptions |
-| Laboratory | [laboratory.md](laboratory.md) | Sample collection, results, report approval |
-| Pharmacy | [pharmacy.md](pharmacy.md) | Dispensing, stock checks, return-to-doctor, visit closing |
-| Administrator | [admin.md](admin.md) | Users, roles, branch access, backups, ICD-11 codes |
+| Role           | Guide                          | Main job                                                  |
+| -------------- | ------------------------------ | --------------------------------------------------------- |
+| Reception      | [reception.md](reception.md)   | Find or register patients, start visits, send to queue    |
+| Cashier        | [cashier.md](cashier.md)       | Invoices, payments, receipts, voiding, shift cash count   |
+| Triage / Nurse | [triage.md](triage.md)         | Vitals, procedures, triage room assignment                |
+| Doctor         | [doctor.md](doctor.md)         | Consultation notes, diagnoses, lab orders, prescriptions  |
+| Laboratory     | [laboratory.md](laboratory.md) | Sample collection, results, report approval               |
+| Pharmacy       | [pharmacy.md](pharmacy.md)     | Dispensing, stock checks, return-to-doctor, visit closing |
+| Administrator  | [admin.md](admin.md)           | Users, roles, branch access, backups, ICD-11 codes        |
 
 ## The patient journey
+
 Reception → [Cashier: consultation fee for cash patients] → Triage → Doctor
 → Cashier: lab / medicine payment → Laboratory → Doctor review
 → Cashier: final payment → Pharmacy dispense → Visit closed
-
-
 
 ## Key rules staff should know
 
@@ -35,3 +34,4 @@ For local training, load demo data:
 
 ```bash
 php artisan db:seed --class=InteractiveDemoSeeder
+```

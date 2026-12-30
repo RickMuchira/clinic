@@ -13,14 +13,18 @@ showing another facility's records.
 - `AuthenticateUser` records `login.failed` for `unknown_facility`,
   `unknown_branch`, `unknown_user`, `bad_password`, and
   `branch_access_denied`.
+- `StationRooms` records `room.viewed` when a user opens a specific room from a
+  station queue. The subject is the room, and metadata contains its ID, room
+  type, and station. Each user-room pair is recorded once per session; the
+  default all-rooms view is not logged.
 - `login.failed` is an `audit_logs.event` value, not a separately dispatched
   Laravel event. The row has a UUID `id`, nullable `facility_id` and `user_id`,
   event name, nullable subject fields, JSON metadata, IP address, user agent,
   and timestamps. Its metadata contains `facility_code`, `branch_code`, and
   `reason`, plus either:
-  - `username` when a user resolves (trimmed submitted value, up to 64
-    characters); or
-  - `username_hash` and `username_masked` when no user resolves.
+    - `username` when a user resolves (trimmed submitted value, up to 64
+      characters); or
+    - `username_hash` and `username_masked` when no user resolves.
 - The anonymous-audit migration makes `audit_logs.facility_id` and
   `audit_logs.user_id` nullable so attempts with no matching facility or user
   can still be recorded. An unknown facility has neither association.
@@ -50,20 +54,20 @@ hidden by the report's facility scoping.
 
 ## Files changed
 
-| Path | Layer | Purpose |
-| --- | --- | --- |
-| `app/Actions/Audit/RecordAuditEvent.php` | Action | Persists audit events with actor/facility association and request context. |
-| `app/Actions/Fortify/AuthenticateUser.php` | Action | Resolves login credentials, records failure reasons, and redacts unresolved usernames. |
-| `app/Http/Controllers/SecurityReportController.php` | Controller | Authorizes and returns facility-scoped audit rows, including masked identifiers and hashes. |
-| `app/Http/Middleware/HandleInertiaRequests.php` | Middleware | Shares the `canViewSecurityReports` authorization flag. |
-| `database/migrations/2026_12_29_000001_allow_anonymous_audit_events.php` | Migration | Allows audit rows without a resolved facility or user. |
-| `database/seeders/PhaseOneDemoSeeder.php` | Seeder | Grants `reports.view` to the seeded Admin role. |
-| `resources/js/components/app-sidebar.tsx` | Page/navigation | Adds the permission-gated Security report sidebar entry. |
-| `resources/js/pages/reports/security.tsx` | Page | Displays failed attempts, masked usernames, and correlation hashes. |
-| `resources/js/types/auth.ts` | Page types | Types the shared security-report permission flag. |
-| `routes/web.php` | Route | Registers the authenticated, permission-protected report route. |
-| `tests/Feature/Auth/FailedLoginAuditTest.php` | Test | Covers failure reasons, identifier redaction, and password exclusion. |
-| `tests/Feature/Reports/SecurityReportTest.php` | Test | Covers report permission, facility scope, Admin access, and redacted identifiers. |
+| Path                                                                     | Layer           | Purpose                                                                                     |
+| ------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------- |
+| `app/Actions/Audit/RecordAuditEvent.php`                                 | Action          | Persists audit events with actor/facility association and request context.                  |
+| `app/Actions/Fortify/AuthenticateUser.php`                               | Action          | Resolves login credentials, records failure reasons, and redacts unresolved usernames.      |
+| `app/Http/Controllers/SecurityReportController.php`                      | Controller      | Authorizes and returns facility-scoped audit rows, including masked identifiers and hashes. |
+| `app/Http/Middleware/HandleInertiaRequests.php`                          | Middleware      | Shares the `canViewSecurityReports` authorization flag.                                     |
+| `database/migrations/2026_12_29_000001_allow_anonymous_audit_events.php` | Migration       | Allows audit rows without a resolved facility or user.                                      |
+| `database/seeders/PhaseOneDemoSeeder.php`                                | Seeder          | Grants `reports.view` to the seeded Admin role.                                             |
+| `resources/js/components/app-sidebar.tsx`                                | Page/navigation | Adds the permission-gated Security report sidebar entry.                                    |
+| `resources/js/pages/reports/security.tsx`                                | Page            | Displays failed attempts, masked usernames, and correlation hashes.                         |
+| `resources/js/types/auth.ts`                                             | Page types      | Types the shared security-report permission flag.                                           |
+| `routes/web.php`                                                         | Route           | Registers the authenticated, permission-protected report route.                             |
+| `tests/Feature/Auth/FailedLoginAuditTest.php`                            | Test            | Covers failure reasons, identifier redaction, and password exclusion.                       |
+| `tests/Feature/Reports/SecurityReportTest.php`                           | Test            | Covers report permission, facility scope, Admin access, and redacted identifiers.           |
 
 ## Permissions and roles
 
@@ -116,5 +120,5 @@ Run the seeder and browser checks only on a disposable local database.
 
 ## Next steps
 
-Room queue-view auditing is planned next. Module entitlement and security-report
+Room queue-view auditing is now built. Module entitlement and security-report
 retention remain open product decisions.

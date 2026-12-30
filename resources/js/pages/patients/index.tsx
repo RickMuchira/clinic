@@ -95,7 +95,9 @@ export default function PatientsIndex({
 
             {auth.canRegisterPatients && registering && (
                 <RegisterPatientForm
-                    insurers={payers.filter((payer) => payer.type === 'sponsor')}
+                    insurers={payers.filter(
+                        (payer) => payer.type === 'sponsor',
+                    )}
                     onDone={() => setRegistering(false)}
                 />
             )}

@@ -175,9 +175,9 @@ export default function BranchAccess({
                                             disabled={access(user).all_branches}
                                             checked={
                                                 access(user).all_branches ||
-                                                access(user).branch_ids.includes(
-                                                    branch.id,
-                                                )
+                                                access(
+                                                    user,
+                                                ).branch_ids.includes(branch.id)
                                             }
                                             onChange={() =>
                                                 toggle(user, branch.id)

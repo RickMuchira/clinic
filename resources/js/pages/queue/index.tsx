@@ -28,6 +28,7 @@ type Charge = {
 type QueueEntry = {
     id: string;
     emergency: boolean;
+    is_revisit: boolean;
     queued_at: string;
     from_room: string | null;
     waiting_minutes: number | null;
@@ -115,7 +116,9 @@ function AssignRoom({
                     <Button disabled={processing}>
                         {entry.triage_room_id ? 'Change room' : 'Send'}
                     </Button>
-                    <InputError message={errors.room_id ?? errors.skip_reason} />
+                    <InputError
+                        message={errors.room_id ?? errors.skip_reason}
+                    />
                 </>
             )}
         </Form>
@@ -245,6 +248,9 @@ export default function QueueIndex({
                     >
                         <span>
                             <strong>{entry.patient.name}</strong> · {entry.room}
+                            {entry.is_revisit && (
+                                <Badge variant="secondary">Revisit</Badge>
+                            )}
                             {entry.status === 'triaged' && ' · Vitals recorded'}
                         </span>
                         {canAssignRooms && entry.status === 'waiting' && (
@@ -285,6 +291,11 @@ export default function QueueIndex({
                                     {entry.patient.name}
                                     {entry.visit.id === nextVisitId && (
                                         <Badge>Next</Badge>
+                                    )}
+                                    {entry.is_revisit && (
+                                        <Badge variant="secondary">
+                                            Revisit
+                                        </Badge>
                                     )}
                                     {entry.emergency && (
                                         <Badge variant="destructive">
