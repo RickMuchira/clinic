@@ -8,6 +8,7 @@ use App\Models\Facility;
 use App\Models\Patient;
 use App\Models\PatientMembership;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,7 @@ class RegisterPatient
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{patient: Patient, possibleDuplicate: bool}
+     * @return array{patient: Patient|null, duplicates: Collection<int, Patient>}
      */
     public function handle(User $actor, string $branchId, array $data, Request $request): array
     {
@@ -34,21 +35,27 @@ class RegisterPatient
 
             $hasDuplicateIdentifiers = filled($data['national_id'] ?? null)
                 || filled($data['phone'] ?? null);
-            $possibleDuplicate = $hasDuplicateIdentifiers && Patient::withoutGlobalScopes()
-                ->where('facility_id', $actor->facility_id)
-                ->where(function ($query) use ($data): void {
-                    if (filled($data['national_id'] ?? null)) {
-                        $query->where('national_id', $data['national_id']);
-                    }
+            $duplicates = $hasDuplicateIdentifiers
+                ? Patient::withoutGlobalScopes()
+                    ->where('facility_id', $actor->facility_id)
+                    ->where(function ($query) use ($data): void {
+                        if (filled($data['national_id'] ?? null)) {
+                            $query->where('national_id', $data['national_id']);
+                        }
 
-                    if (filled($data['phone'] ?? null)) {
-                        $query->orWhere(function ($query) use ($data): void {
-                            $query->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
-                                ->where('phone', $data['phone']);
-                        });
-                    }
-                })
-                ->exists();
+                        if (filled($data['phone'] ?? null)) {
+                            $query->orWhere(function ($query) use ($data): void {
+                                $query->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
+                                    ->where('phone', $data['phone']);
+                            });
+                        }
+                    })
+                    ->get(['id', 'name', 'phone', 'national_id', 'patient_number'])
+                : (new Patient)->newCollection();
+
+            if ($duplicates->isNotEmpty() && ! ($data['force_create'] ?? false)) {
+                return ['patient' => null, 'duplicates' => $duplicates];
+            }
 
             $latestPatientNumber = Patient::withoutGlobalScopes()
                 ->where('facility_id', $actor->facility_id)
@@ -99,9 +106,15 @@ class RegisterPatient
 
             $this->recordAuditEvent->handle($actor, 'patients.registered', $request, $patient);
 
+            if ($duplicates->isNotEmpty()) {
+                $this->recordAuditEvent->handle($actor, 'patient.duplicate_overridden', $request, $patient, [
+                    'candidate_ids' => $duplicates->pluck('id')->all(),
+                ]);
+            }
+
             return [
                 'patient' => $patient,
-                'possibleDuplicate' => $possibleDuplicate,
+                'duplicates' => $duplicates,
             ];
         });
     }

@@ -79,6 +79,7 @@ class StorePatientRequest extends FormRequest
             'payer_id' => ['nullable', 'required_with:member_number', 'uuid', Rule::exists('payers', 'id')
                 ->where('facility_id', $this->user()->facility_id)->where('type', 'sponsor')->where('is_active', true)],
             'member_number' => ['nullable', 'required_with:payer_id', 'string', 'max:100'],
+            'force_create' => ['sometimes', 'boolean'],
         ];
     }
 }
