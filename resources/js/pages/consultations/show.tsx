@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as consultationsIndex } from '@/routes/consultations';
+import { history as patientHistory } from '@/routes/patients';
 
 type TestOrderFormData = {
     service_id: string;
@@ -1151,7 +1152,14 @@ export default function ConsultationShow({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Previous visit history</CardTitle>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <CardTitle>Previous visits</CardTitle>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={patientHistory(visit.patient.id)}>
+                                    View full patient history
+                                </Link>
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent className="grid gap-4">
                         {visitHistory.length === 0 ? (

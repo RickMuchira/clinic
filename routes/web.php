@@ -12,6 +12,7 @@ use App\Http\Controllers\InvoicePrintController;
 use App\Http\Controllers\LaboratoryController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PatientHistoryController;
 use App\Http\Controllers\PharmacyController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\QueueController;
@@ -37,6 +38,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('patients', [PatientController::class, 'index'])->name('patients.index');
     Route::post('patients', [PatientController::class, 'store'])->name('patients.store');
+    Route::get('patients/{patient}/history', PatientHistoryController::class)
+        ->name('patients.history');
     Route::post('patients/{patient}/visits', [VisitController::class, 'store'])
         ->name('patients.visits.store');
     Route::get('queue', [QueueController::class, 'index'])->name('queue.index');

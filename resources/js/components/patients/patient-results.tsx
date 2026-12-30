@@ -1,10 +1,11 @@
 import { Input } from '@/components/ui/input';
-import { Form, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import VisitController from '@/actions/App/Http/Controllers/VisitController';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { history as patientHistory } from '@/routes/patients';
 
 export type Patient = {
     id: string;
@@ -96,6 +97,11 @@ export default function PatientResults({
                                         </p>
                                     )}
                                 </div>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={patientHistory(patient.id)}>
+                                        History
+                                    </Link>
+                                </Button>
                             </div>
 
                             {patient.in_queue ? (
