@@ -263,6 +263,8 @@ class InteractiveDemoSeeder extends Seeder
             true,
         );
         $this->seedPharmacyStock($facility, $actor, $request);
+        $this->seedPharmacyCatalogue($facility, $actor, $request);
+        $this->seedPatientHistory($branch, $actor);
         $this->seedNewPatients($branch, $actor);
     }
 
@@ -737,67 +739,126 @@ class InteractiveDemoSeeder extends Seeder
             ->update(['pain_score' => $pain, 'notes' => $note]);
     }
 
-    /** An earlier, closed visit so that history screens are not empty. */
+    /**
+     * Past visits for every demo patient who has been checked in. DEMO-0020 to DEMO-0023 are
+     * left out on purpose: they stand for patients who have never visited.
+     */
+    private function seedPatientHistory(Branch $branch, User $admin): void
+    {
+        $nurse = $this->demoUser($admin, 'demo.nurse');
+        $doctor = $this->demoUser($admin, 'demo.doctor');
+        $numbers = array_map(fn (int $number): string => sprintf('DEMO-%04d', $number), range(1, 11));
+
+        $patients = Patient::withoutGlobalScopes()
+            ->where('facility_id', $admin->facility_id)
+            ->whereIn('patient_number', $numbers)
+            ->orderBy('patient_number')
+            ->get();
+
+        foreach ($patients as $patient) {
+            $payerId = Visit::withoutGlobalScopes()
+                ->where('patient_id', $patient->id)
+                ->orderByDesc('started_at')
+                ->value('payer_id');
+
+            if ($payerId !== null) {
+                $this->seedPastVisit($branch, $patient, $nurse, $doctor, Payer::withoutGlobalScopes()->findOrFail($payerId));
+            }
+        }
+    }
+
+    /** Tops a patient up to three closed visits, oldest first, so that history screens have depth. */
     private function seedPastVisit(Branch $branch, Patient $patient, User $nurse, User $doctor, Payer $payer): void
     {
-        $hasPastVisit = Visit::withoutGlobalScopes()
+        $closedVisits = Visit::withoutGlobalScopes()
             ->where('facility_id', $patient->facility_id)
             ->where('patient_id', $patient->id)
             ->where('status', 'closed')
-            ->exists();
+            ->count();
 
-        if ($hasPastVisit) {
+        if ($closedVisits >= 3) {
             return;
         }
 
-        $date = now()->subMonths(3);
+        $child = $patient->age_years < 18;
         $keys = [
             'facility_id' => $patient->facility_id,
             'branch_id' => $branch->id,
             'patient_id' => $patient->id,
         ];
 
-        $visit = Visit::create([
-            ...$keys,
-            'payer_id' => $payer->id,
-            'status' => 'closed',
-            'emergency' => false,
-            'started_at' => $date,
-            'closed_at' => $date->addHours(2),
-            'closed_reason' => 'Demo visit completed.',
-        ]);
+        // months ago, complaint, plan, diagnosis, temperature, systolic, diastolic
+        $history = [
+            $child
+                ? [12, 'Diarrhoea and vomiting (demo).', 'Oral rehydration and zinc (demo).', 'Acute gastroenteritis (demo)', 37.6, 96, 60]
+                : [12, 'Headache on routine check (demo).', 'Lifestyle advice and review (demo).', 'Hypertension (demo)', 36.8, 152, 96],
+            [6, 'Fever and chills (demo).', 'Antimalarial treatment (demo).', 'Malaria (demo)', 38.7, $child ? 98 : 118, $child ? 62 : 76],
+            [3, 'Cough (demo).', 'Rest and fluids (demo).', 'Common cold (demo)', 37.1, $child ? 98 : 118, $child ? 62 : 76],
+        ];
 
-        Vital::create([
-            ...$keys,
-            'visit_id' => $visit->id,
-            'recorded_by' => $nurse->id,
-            'age_years' => $patient->age_years,
-            'temperature_c' => 37.1,
-            'systolic_bp' => 118,
-            'diastolic_bp' => 76,
-            'weight_kg' => 63,
-            'height_cm' => 165,
-            'abnormal_flags' => [],
-            'recorded_at' => $date,
-        ]);
+        foreach ($history as [$months, $complaint, $plan, $diagnosis, $temperature, $systolic, $diastolic]) {
+            if ($closedVisits >= 3) {
+                return;
+            }
 
-        $consultation = Consultation::create([
-            ...$keys,
-            'visit_id' => $visit->id,
-            'clinician_id' => $doctor->id,
-            'chief_complaint' => 'Cough (demo).',
-            'plan' => 'Rest and fluids (demo).',
-            'recorded_at' => $date,
-        ]);
+            $alreadySeeded = Diagnosis::withoutGlobalScopes()
+                ->where('diagnosis', $diagnosis)
+                ->whereIn('visit_id', Visit::withoutGlobalScopes()
+                    ->where('patient_id', $patient->id)
+                    ->where('status', 'closed')
+                    ->select('id'))
+                ->exists();
 
-        Diagnosis::create([
-            'facility_id' => $patient->facility_id,
-            'visit_id' => $visit->id,
-            'consultation_id' => $consultation->id,
-            'diagnosis' => 'Common cold (demo)',
-            'type' => 'confirmed',
-            'recorded_at' => $date,
-        ]);
+            if ($alreadySeeded) {
+                continue;
+            }
+
+            $date = now()->subMonths($months);
+
+            $visit = Visit::create([
+                ...$keys,
+                'payer_id' => $payer->id,
+                'status' => 'closed',
+                'emergency' => false,
+                'started_at' => $date,
+                'closed_at' => $date->addHours(2),
+                'closed_reason' => 'Demo visit completed.',
+            ]);
+
+            Vital::create([
+                ...$keys,
+                'visit_id' => $visit->id,
+                'recorded_by' => $nurse->id,
+                'age_years' => $patient->age_years,
+                'temperature_c' => $temperature,
+                'systolic_bp' => $systolic,
+                'diastolic_bp' => $diastolic,
+                'weight_kg' => $child ? 20 : 63,
+                'height_cm' => $child ? 115 : 165,
+                'abnormal_flags' => [],
+                'recorded_at' => $date,
+            ]);
+
+            $consultation = Consultation::create([
+                ...$keys,
+                'visit_id' => $visit->id,
+                'clinician_id' => $doctor->id,
+                'chief_complaint' => $complaint,
+                'plan' => $plan,
+                'recorded_at' => $date,
+            ]);
+
+            Diagnosis::create([
+                'facility_id' => $patient->facility_id,
+                'visit_id' => $visit->id,
+                'consultation_id' => $consultation->id,
+                'diagnosis' => $diagnosis,
+                'type' => 'confirmed',
+                'recorded_at' => $date,
+            ]);
+
+            $closedVisits++;
+        }
     }
 
     private function demoUser(User $admin, string $username): User
@@ -887,6 +948,67 @@ class InteractiveDemoSeeder extends Seeder
                     'product_id' => $product->id,
                     ...$batchData,
                     'reason' => 'Demo opening stock for pharmacy expiry monitoring.',
+                ],
+                $request,
+            );
+        }
+    }
+
+    /**
+     * More medicines and supplies, each prescribable, priced and in stock. Prices and costs are
+     * made-up placeholders. Zinc starts below its reorder level and the ORS batch is close to
+     * expiry, so that both pharmacy alerts have something to show.
+     */
+    private function seedPharmacyCatalogue(Facility $facility, User $actor, Request $request): void
+    {
+        // code, name, generic, form, strength, unit, reorder level, price, unit cost, quantity, days to expiry
+        $catalogue = [
+            ['DEMO-AMOX-500', 'Amoxicillin 500 mg capsules', 'Amoxicillin', 'capsule', '500 mg', 'capsule', '100', '150.00', '90.00', '500', 540],
+            ['DEMO-ART-20-120', 'Artemether/lumefantrine 20/120 mg tablets', 'Artemether/lumefantrine', 'tablet', '20/120 mg', 'tablet', '120', '250.00', '160.00', '480', 365],
+            ['DEMO-METRO-400', 'Metronidazole 400 mg tablets', 'Metronidazole', 'tablet', '400 mg', 'tablet', '100', '80.00', '45.00', '400', 450],
+            ['DEMO-IBU-400', 'Ibuprofen 400 mg tablets', 'Ibuprofen', 'tablet', '400 mg', 'tablet', '100', '70.00', '40.00', '600', 600],
+            ['DEMO-ORS-20', 'Oral rehydration salts sachets', 'Oral rehydration salts', 'powder', '20.5 g', 'sachet', '50', '500.00', '300.00', '200', 21],
+            ['DEMO-ZINC-20', 'Zinc sulfate 20 mg tablets', 'Zinc sulfate', 'tablet', '20 mg', 'tablet', '100', '60.00', '35.00', '30', 400],
+            ['DEMO-CEFT-1G', 'Ceftriaxone 1 g injection', 'Ceftriaxone', 'injection', '1 g', 'vial', '20', '3500.00', '2200.00', '80', 500],
+            ['DEMO-NS-500', 'Sodium chloride 0.9% 500 ml', 'Sodium chloride', 'infusion', '0.9%', 'bag', '30', '2500.00', '1500.00', '120', 700],
+            ['DEMO-GLOVES-L', 'Examination gloves, large', null, 'consumable', 'Large', 'pair', '100', '200.00', '100.00', '1000', 900],
+            ['DEMO-SYR-5', 'Syringe 5 ml with needle', null, 'consumable', '5 ml', 'piece', '100', '300.00', '150.00', '500', 900],
+        ];
+
+        foreach ($catalogue as [$code, $name, $generic, $form, $strength, $unit, $reorder, $price, $cost, $quantity, $days]) {
+            $medicine = $this->seedService($facility, 'DEMO-MED-'.Str::after($code, 'DEMO-'), $name, 'medicine');
+            $this->seedPrice($facility, $medicine, null, $price);
+
+            $product = Product::withoutGlobalScopes()->updateOrCreate(
+                ['facility_id' => $facility->id, 'code' => $code],
+                [
+                    'service_id' => $medicine->id,
+                    'name' => $name,
+                    'generic_name' => $generic,
+                    'dosage_form' => $form,
+                    'strength' => $strength,
+                    'unit' => $unit,
+                    'reorder_level' => $reorder,
+                    'is_active' => true,
+                ],
+            );
+
+            $batchNumber = "{$code}-B1";
+
+            // Receive opening stock once, so dispensed quantities are never topped back up.
+            if (Batch::withoutGlobalScopes()->where('product_id', $product->id)->where('batch_number', $batchNumber)->exists()) {
+                continue;
+            }
+
+            $this->receiveStock->handle(
+                $actor,
+                [
+                    'product_id' => $product->id,
+                    'batch_number' => $batchNumber,
+                    'expiry_date' => today()->addDays($days)->toDateString(),
+                    'quantity' => $quantity,
+                    'unit_cost' => $cost,
+                    'reason' => 'Demo opening stock.',
                 ],
                 $request,
             );
