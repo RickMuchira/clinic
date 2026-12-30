@@ -41,19 +41,37 @@ test('a failed login is audited with its reason and IP, never the password', fun
     $this->assertGuest();
 
     $log = AuditLog::withoutGlobalScope('facility')->sole();
+    $expectedMetadata = [
+        'facility_code' => $credentials['facility_code'],
+        'branch_code' => $credentials['branch_code'],
+    ];
+
+    if ($knownUser) {
+        $expectedMetadata['username'] = $credentials['username'];
+    } else {
+        $expectedMetadata['username_hash'] = substr(hash('sha256', strtolower(trim($credentials['username']))), 0, 16);
+        $expectedMetadata['username_masked'] = substr(trim($credentials['username']), 0, 2).'***';
+    }
+
+    $expectedMetadata['reason'] = $reason;
+    $attributesJson = json_encode($log->getAttributes());
 
     expect($log->event)->toBe('login.failed')
         ->and($log->ip_address)->toBe('203.0.113.7')
         ->and($log->user_agent)->toBe('AuditTest')
         ->and($log->facility_id)->toBe($knownFacility ? $this->facility->id : null)
         ->and($log->user_id)->toBe($knownUser ? $this->user->id : null)
-        ->and($log->metadata)->toEqual([
-            'facility_code' => $credentials['facility_code'],
-            'branch_code' => $credentials['branch_code'],
-            'username' => $credentials['username'],
-            'reason' => $reason,
-        ])
-        ->and(json_encode($log->getAttributes()))->not->toContain($credentials['password']);
+        ->and($log->metadata)->toEqual($expectedMetadata)
+        ->and($attributesJson)->not->toContain($credentials['password']);
+
+    if ($knownUser) {
+        expect($attributesJson)->toContain($credentials['username']);
+    } else {
+        expect($attributesJson)
+            ->not->toContain($credentials['username'])
+            ->toContain($expectedMetadata['username_hash'])
+            ->toContain($expectedMetadata['username_masked']);
+    }
 })->with([
     'unknown facility' => [['facility_code' => 'NOPE', 'password' => 'secret-attempt'], 'unknown_facility', false, false],
     'unknown branch' => [['branch_code' => 'NOPE', 'password' => 'secret-attempt'], 'unknown_branch', true, false],

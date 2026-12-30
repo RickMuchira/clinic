@@ -9,6 +9,7 @@ type AuditEvent = {
     ip: string | null;
     at: string | null;
     username: string | null;
+    username_hash: string | null;
     branch_code: string | null;
     reason: string | null;
 };
@@ -70,6 +71,11 @@ function EventTable({
                                         <>
                                             <td className="p-2 break-all">
                                                 {event.username ?? '—'}
+                                                {event.username_hash && (
+                                                    <div className="text-xs text-muted-foreground">
+                                                        Hash: {event.username_hash}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="p-2">
                                                 {event.branch_code ?? '—'}

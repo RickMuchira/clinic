@@ -29,7 +29,8 @@ class SecurityReportController extends Controller
                 'user' => data_get($log, 'actor.name'),
                 'ip' => $log->ip_address,
                 'at' => $log->created_at?->toIso8601String(),
-                'username' => data_get($log, 'metadata.username'),
+                'username' => data_get($log, 'metadata.username') ?? data_get($log, 'metadata.username_masked'),
+                'username_hash' => data_get($log, 'metadata.username_hash'),
                 'branch_code' => data_get($log, 'metadata.branch_code'),
                 'reason' => data_get($log, 'metadata.reason'),
             ]);

@@ -43,6 +43,27 @@ test('the security report lists only this facility events, newest first', functi
             ->where('auditEvents.1.user', $user->name));
 });
 
+test('the security report returns the masked username and correlation hash', function () {
+    $user = reportUser(['reports.view']);
+
+    AuditLog::factory()->create([
+        'facility_id' => $user->facility_id,
+        'event' => 'login.failed',
+        'metadata' => [
+            'username_hash' => '6382b3cc881412b7',
+            'username_masked' => 'no***',
+            'reason' => 'unknown_user',
+        ],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('reports.security'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('failedLogins.0.username', 'no***')
+            ->where('failedLogins.0.username_hash', '6382b3cc881412b7'));
+});
+
 test('an administrator can open the security report', function () {
     $this->actingAs(reportUser([], Role::ADMIN))->get(route('reports.security'))->assertOk();
 });

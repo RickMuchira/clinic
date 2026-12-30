@@ -83,13 +83,22 @@ class AuthenticateUser
     private function recordFailure(Request $request, string $reason, ?Facility $facility = null, ?User $user = null): void
     {
         // Only these fields are copied from the request, so the password is never stored.
-        $attempted = fn (string $field): string => Str::limit($request->string($field)->trim()->toString(), 255, '');
-
-        $this->recordAuditEvent->handle($user, 'login.failed', $request, metadata: [
+        $attempted = fn (string $field): string => Str::limit($request->string($field)->trim()->toString(), 64, '');
+        $metadata = [
             'facility_code' => $attempted('facility_code'),
             'branch_code' => $attempted('branch_code'),
-            'username' => $attempted('username'),
-            'reason' => $reason,
-        ], facility: $facility);
+        ];
+
+        if ($user !== null) {
+            $metadata['username'] = $attempted('username');
+        } else {
+            $username = trim($request->string('username')->toString());
+            $metadata['username_hash'] = substr(hash('sha256', strtolower($username)), 0, 16);
+            $metadata['username_masked'] = Str::substr($username, 0, 2).'***';
+        }
+
+        $metadata['reason'] = $reason;
+
+        $this->recordAuditEvent->handle($user, 'login.failed', $request, metadata: $metadata, facility: $facility);
     }
 }
