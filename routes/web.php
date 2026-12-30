@@ -15,6 +15,7 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PharmacyController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\QueueController;
+use App\Http\Controllers\SecurityReportController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\TriageController;
 use App\Http\Controllers\UserController;
@@ -128,6 +129,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('setup/rooms/{id}', [SetupController::class, 'destroyRoom'])->name('setup.rooms.destroy');
     Route::get('branch-access', [BranchAccessController::class, 'index'])->name('branch-access.index');
     Route::put('branch-access', [BranchAccessController::class, 'update'])->name('branch-access.update');
+    Route::get('reports/security', SecurityReportController::class)
+        ->middleware('can:reports.view')
+        ->name('reports.security');
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::post('users', [UserController::class, 'store'])->name('users.store');
     Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');

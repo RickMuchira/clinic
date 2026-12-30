@@ -6,6 +6,7 @@ import {
     ListOrdered,
     Package,
     Receipt,
+    ShieldAlert,
     Stethoscope,
     Users,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ import { index as laboratoryIndex } from '@/routes/laboratory';
 import { index as patientsIndex } from '@/routes/patients';
 import { index as pharmacyIndex } from '@/routes/pharmacy';
 import { index as queueIndex } from '@/routes/queue';
+import { security as securityReport } from '@/routes/reports';
 import { index as triageIndex } from '@/routes/triage';
 import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
@@ -106,6 +108,15 @@ export function AppSidebar() {
                       title: 'Pharmacy',
                       href: pharmacyIndex(),
                       icon: Package,
+                  },
+              ]
+            : []),
+        ...(auth.canViewSecurityReports
+            ? [
+                  {
+                      title: 'Security report',
+                      href: securityReport(),
+                      icon: ShieldAlert,
                   },
               ]
             : []),

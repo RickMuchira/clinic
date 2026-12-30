@@ -58,6 +58,7 @@ class PhaseOneDemoSeeder extends Seeder
                     'billing.shift.close',
                     'pharmacy.view',
                     'pharmacy.dispense',
+                    'reports.view',
                 ],
                 'Viewer' => ['users.view'],
                 'Creator' => ['users.view', 'users.create'],
@@ -159,6 +160,7 @@ class PhaseOneDemoSeeder extends Seeder
                         'billing.shift.close',
                         'pharmacy.view',
                         'pharmacy.dispense',
+                        'reports.view',
                     ],
                 ],
             );

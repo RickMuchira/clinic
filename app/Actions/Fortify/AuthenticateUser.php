@@ -27,6 +27,8 @@ class AuthenticateUser
             ->first();
 
         if ($facility === null) {
+            $this->recordFailure($request, 'unknown_facility');
+
             return null;
         }
 
@@ -36,6 +38,8 @@ class AuthenticateUser
             ->first();
 
         if ($branch === null) {
+            $this->recordFailure($request, 'unknown_branch', $facility);
+
             return null;
         }
 
@@ -45,15 +49,22 @@ class AuthenticateUser
             ->where('is_active', true)
             ->first();
 
-        if (
-            $user === null ||
-            ! Hash::check($request->string('password')->toString(), $user->password)
-        ) {
+        if ($user === null) {
+            $this->recordFailure($request, 'unknown_user', $facility);
+
+            return null;
+        }
+
+        if (! Hash::check($request->string('password')->toString(), $user->password)) {
+            $this->recordFailure($request, 'bad_password', $facility, $user);
+
             return null;
         }
 
         // Said only after the password is correct, so it reveals nothing to a stranger.
         if (! $user->canAccessBranch($branch->getKey())) {
+            $this->recordFailure($request, 'branch_access_denied', $facility, $user);
+
             throw ValidationException::withMessages([
                 'branch_code' => 'You do not have access to this branch. Ask an administrator.',
             ]);
@@ -67,5 +78,18 @@ class AuthenticateUser
         $this->recordAuditEvent->handle($user, 'auth.login', $request);
 
         return $user;
+    }
+
+    private function recordFailure(Request $request, string $reason, ?Facility $facility = null, ?User $user = null): void
+    {
+        // Only these fields are copied from the request, so the password is never stored.
+        $attempted = fn (string $field): string => Str::limit($request->string($field)->trim()->toString(), 255, '');
+
+        $this->recordAuditEvent->handle($user, 'login.failed', $request, metadata: [
+            'facility_code' => $attempted('facility_code'),
+            'branch_code' => $attempted('branch_code'),
+            'username' => $attempted('username'),
+            'reason' => $reason,
+        ], facility: $facility);
     }
 }
