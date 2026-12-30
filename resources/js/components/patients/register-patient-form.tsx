@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Form } from '@inertiajs/react';
 import PatientController from '@/actions/App/Http/Controllers/PatientController';
 import InputError from '@/components/input-error';
@@ -6,6 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+type DuplicateCandidate = {
+    id: string;
+    name: string;
+    phone: string | null;
+    national_id: string | null;
+    patient_number: string;
+};
+
 export default function RegisterPatientForm({
     insurers,
     onDone,
@@ -13,6 +22,8 @@ export default function RegisterPatientForm({
     insurers: { id: string; name: string }[];
     onDone: () => void;
 }) {
+    const [candidates, setCandidates] = useState<DuplicateCandidate[]>([]);
+
     return (
         <Card>
             <CardHeader>
@@ -21,8 +32,16 @@ export default function RegisterPatientForm({
             <CardContent>
                 <Form
                     {...PatientController.store.form()}
-                    resetOnSuccess
-                    onSuccess={onDone}
+                    options={{ preserveScroll: true }}
+                    onSuccess={(page) => {
+                        const found = (page.flash.duplicateCandidates ??
+                            []) as DuplicateCandidate[];
+                        setCandidates(found);
+
+                        if (found.length === 0) {
+                            onDone();
+                        }
+                    }}
                     className="grid gap-4"
                 >
                     {({ processing, errors }) => (
@@ -331,7 +350,37 @@ export default function RegisterPatientForm({
                                 <InputError message={errors.payer_id} />
                                 <InputError message={errors.member_number} />
                             </fieldset>
-                            <div className="flex justify-end">
+                            {candidates.length > 0 && (
+                                <div
+                                    role="alert"
+                                    className="grid gap-2 rounded-md border border-warning/30 bg-warning/10 p-4"
+                                >
+                                    <p className="font-semibold">
+                                        Possible duplicate. Nothing has been
+                                        saved yet.
+                                    </p>
+                                    <ul className="divide-y text-sm">
+                                        {candidates.map((candidate) => (
+                                            <li
+                                                key={candidate.id}
+                                                className="py-2"
+                                            >
+                                                <span className="font-medium">
+                                                    {candidate.name}
+                                                </span>
+                                                {' · '}
+                                                {candidate.patient_number}
+                                                {' · Phone: '}
+                                                {candidate.phone ?? '—'}
+                                                {' · ID: '}
+                                                {candidate.national_id ?? '—'}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            <div className="flex justify-end gap-2">
                                 <Button
                                     type="submit"
                                     disabled={processing}
@@ -339,6 +388,19 @@ export default function RegisterPatientForm({
                                 >
                                     Register patient
                                 </Button>
+                                {/* Keep this after the default submit button so Enter does not override. */}
+                                {candidates.length > 0 && (
+                                    <Button
+                                        type="submit"
+                                        name="force_create"
+                                        value="1"
+                                        variant="outline"
+                                        size="lg"
+                                        disabled={processing}
+                                    >
+                                        Register anyway
+                                    </Button>
+                                )}
                             </div>
                         </>
                     )}

@@ -105,18 +105,25 @@ class PatientController extends Controller
         abort_unless(is_string($branchId), 403);
 
         $registration = $action->handle($request->user(), $branchId, $data, $request);
+
+        if ($registration['patient'] === null) {
+            Inertia::flash(
+                'duplicateCandidates',
+                $registration['duplicates']->map(fn ($candidate): array => [
+                    'id' => $candidate->id,
+                    'name' => $candidate->name,
+                    'phone' => $candidate->phone,
+                    'national_id' => $candidate->national_id,
+                    'patient_number' => $candidate->patient_number,
+                ])->all(),
+            );
+
+            return back(fallback: route('patients.index'));
+        }
+
         $patient = $registration['patient'];
-        $possibleDuplicate = $registration['possibleDuplicate'];
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Patient registered.']);
 
-        Inertia::flash('toast', [
-            'type' => $possibleDuplicate ? 'warning' : 'success',
-            'message' => $possibleDuplicate
-                ? 'A possible duplicate was found. Review the matching records before continuing.'
-                : 'Patient registered.',
-        ]);
-
-        return to_route('patients.index', [
-            'search' => $possibleDuplicate ? $patient->name : $patient->patient_number,
-        ]);
+        return to_route('patients.index', ['search' => $patient->patient_number]);
     }
 }
