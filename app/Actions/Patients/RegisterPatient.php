@@ -51,7 +51,7 @@ class RegisterPatient
                         }
                     })
                     ->get(['id', 'name', 'phone', 'national_id', 'patient_number'])
-                : Patient::newCollection();
+                : (new Patient)->newCollection();
 
             if ($duplicates->isNotEmpty() && ! ($data['force_create'] ?? false)) {
                 return ['patient' => null, 'duplicates' => $duplicates];
