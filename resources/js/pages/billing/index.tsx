@@ -4,10 +4,7 @@ import { index as billingIndex } from '@/routes/billing';
 import HandOverController from '@/actions/App/Http/Controllers/HandOverController';
 import { HandOverPanel } from '@/components/handover-panel';
 import type { HandOverPatient } from '@/components/handover-panel';
-import {
-    ChargeList,
-    ChargeStateBadge,
-} from '@/components/billing/ChargeList';
+import { ChargeList, ChargeStateBadge } from '@/components/billing/ChargeList';
 import type {
     ChargeDisplayState,
     ChargeListItem,

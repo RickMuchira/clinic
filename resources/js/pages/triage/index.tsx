@@ -12,7 +12,6 @@ import { QueueBrowser } from '@/components/triage/queue-browser';
 import { VitalsForm } from '@/components/triage/vitals-form';
 import type { PaginatedQueue } from '@/components/triage/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { index as queueIndex } from '@/routes/queue';
 import { index as setupIndex } from '@/routes/setup';
 import { index as consultationsIndex } from '@/routes/consultations';

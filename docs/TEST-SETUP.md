@@ -1,4 +1,4 @@
-```markdown
+````markdown
 # Test setup
 
 The Pest suite uses **MySQL/MariaDB**, not SQLite. `phpunit.xml` forces:
@@ -100,3 +100,5 @@ Related
 LOCAL-SETUP.md — app setup (PHP 8.3, SQLite, Vite).
 
 BACKUP.md — database backup/restore.
+```
+````

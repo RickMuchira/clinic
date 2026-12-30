@@ -116,7 +116,9 @@ function AssignRoom({
                     <Button disabled={processing}>
                         {entry.triage_room_id ? 'Change room' : 'Send'}
                     </Button>
-                    <InputError message={errors.room_id ?? errors.skip_reason} />
+                    <InputError
+                        message={errors.room_id ?? errors.skip_reason}
+                    />
                 </>
             )}
         </Form>

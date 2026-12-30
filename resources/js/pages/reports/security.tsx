@@ -73,7 +73,8 @@ function EventTable({
                                                 {event.username ?? '—'}
                                                 {event.username_hash && (
                                                     <div className="text-xs text-muted-foreground">
-                                                        Hash: {event.username_hash}
+                                                        Hash:{' '}
+                                                        {event.username_hash}
                                                     </div>
                                                 )}
                                             </td>
