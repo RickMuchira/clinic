@@ -30,7 +30,7 @@ Route::bind('user', fn (string $value): User => User::query()
     ->whereKey($value)
     ->firstOrFail());
 
-Route::redirect('/', '/dashboard')->name('home');
+Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
