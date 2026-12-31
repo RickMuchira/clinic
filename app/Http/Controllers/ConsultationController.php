@@ -273,6 +273,7 @@ class ConsultationController extends Controller
                 'id' => $visit->id,
                 'started_at' => $visit->started_at->toIso8601String(),
                 'emergency' => $visit->emergency,
+                'payer' => $visit->payer?->only(['name', 'type']),
                 'patient' => [
                     'id' => $visit->patient->id,
                     'name' => $visit->patient->name,

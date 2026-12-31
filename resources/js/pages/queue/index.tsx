@@ -1,3 +1,5 @@
+import { isInsured, PayerBadge } from '@/components/payer-badge';
+import type { Payer } from '@/components/payer-badge';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import ChargeController from '@/actions/App/Http/Controllers/ChargeController';
 import QueueController from '@/actions/App/Http/Controllers/QueueController';
@@ -44,12 +46,26 @@ type QueueEntry = {
     };
     visit: {
         id: string;
-        payer: string | null;
+        payer: Payer;
         charges: Charge[];
     };
 };
 
 type PaginatedQueue = { data: QueueEntry[]; links: PageLink[] };
+
+function nextStep(entry: QueueEntry): string {
+    if (isInsured(entry.visit.payer)) {
+        return 'Insurance: send directly to Triage.';
+    }
+
+    if (entry.emergency) {
+        return 'Emergency: send to Triage without waiting for payment.';
+    }
+
+    return entry.status === 'awaiting_payment'
+        ? 'Cash: collect consultation fee at Cashier before triage.'
+        : 'Cash: consultation fee paid, send to Triage.';
+}
 
 function AssignRoom({
     entry,
@@ -253,6 +269,7 @@ export default function QueueIndex({
                             )}
                             {entry.status === 'triaged' && ' · Vitals recorded'}
                         </span>
+                        <PayerBadge payer={entry.visit.payer} />
                         {canAssignRooms && entry.status === 'waiting' && (
                             <Form
                                 {...QueueController.assign.form(entry.visit.id)}
@@ -306,6 +323,10 @@ export default function QueueIndex({
                                 <span className="text-sm text-muted-foreground tabular-nums">
                                     {entry.patient.patient_number}
                                 </span>
+                                <PayerBadge
+                                    payer={entry.visit.payer}
+                                    hint={nextStep(entry)}
+                                />
                             </div>
                             <div className="grid text-sm">
                                 <span className="font-medium tabular-nums">
@@ -313,9 +334,6 @@ export default function QueueIndex({
                                 </span>
                                 <span className="text-muted-foreground">
                                     From {entry.from_room ?? '—'}
-                                </span>
-                                <span className="text-muted-foreground">
-                                    {entry.visit.payer ?? 'No payer'}
                                 </span>
                                 <span
                                     className={cn(

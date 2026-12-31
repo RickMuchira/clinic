@@ -1,3 +1,4 @@
+import { PayerBadge } from '@/components/payer-badge';
 import { ManageRoomsButton, RoomTabs } from '@/components/room-tabs';
 import type { StationRoom } from '@/components/room-tabs';
 import { index as billingIndex } from '@/routes/billing';
@@ -534,13 +535,12 @@ export default function BillingIndex({
                                                         visit.patient
                                                             .patient_number
                                                     }
-                                                    {' · '}
-                                                    {visit.payer.name}
                                                     {' · Visit '}
                                                     {new Date(
                                                         visit.started_at,
                                                     ).toLocaleString()}
                                                 </p>
+                                                <PayerBadge payer={visit.payer} />
                                             </div>
                                             {visit.waiting_for_lab && (
                                                 <Badge>Waiting for lab</Badge>
@@ -763,12 +763,11 @@ export default function BillingIndex({
                                                         invoice.patient
                                                             .patient_number
                                                     }
-                                                    {' · '}
-                                                    {invoice.payer.name}
                                                     {invoice.issued_at
                                                         ? ` · ${new Date(invoice.issued_at).toLocaleString()}`
                                                         : ''}
                                                 </p>
+                                                <PayerBadge payer={invoice.payer} />
                                             </div>
                                             <Badge
                                                 variant={

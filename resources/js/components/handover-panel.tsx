@@ -1,3 +1,5 @@
+import { isInsured, PayerBadge } from '@/components/payer-badge';
+import type { Payer } from '@/components/payer-badge';
 import { router, useForm } from '@inertiajs/react';
 import HandOverController from '@/actions/App/Http/Controllers/HandOverController';
 import InputError from '@/components/input-error';
@@ -9,6 +11,7 @@ export type HandOverPatient = {
     name: string;
     patient_number: string;
     emergency: boolean;
+    payer: Payer;
     room: string | null;
     note: string | null;
     outside: { medicine: string; url: string }[];
@@ -49,6 +52,16 @@ function Patient({
                     <span className="text-destructive"> · Emergency</span>
                 )}
             </p>
+            <PayerBadge
+                payer={patient.payer}
+                hint={
+                    place !== 'pharmacy'
+                        ? undefined
+                        : isInsured(patient.payer)
+                          ? 'Dispense after invoice or payment.'
+                          : 'Dispense only after payment is recorded.'
+                }
+            />
             {patient.note && <p className="text-warning">{patient.note}</p>}
             {patient.lines.map((line) => (
                 <div

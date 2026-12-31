@@ -69,7 +69,7 @@ class QueueController extends Controller
             ],
             'visit' => [
                 'id' => $entry->visit->id,
-                'payer' => $entry->visit->payer?->name,
+                'payer' => $entry->visit->payer?->only(['name', 'type']),
                 'charges' => $entry->visit->charges->map(fn ($charge): array => [
                     'id' => $charge->id,
                     'service' => $charge->service->name,

@@ -1,3 +1,4 @@
+import { PayerBadge } from '@/components/payer-badge';
 import type { TriageQueueEntry } from '@/components/triage/types';
 import { Badge } from '@/components/ui/badge';
 
@@ -10,7 +11,6 @@ export function PatientBanner({ entry }: { entry: TriageQueueEntry }) {
     const facts: Array<[string, string | null]> = [
         ['Age', age],
         ['Sex', patient.sex],
-        ['Payer', visit.payer],
         ['Residence', patient.residence],
         ['Occupation', patient.occupation],
     ];
@@ -25,6 +25,7 @@ export function PatientBanner({ entry }: { entry: TriageQueueEntry }) {
                 {entry.emergency && (
                     <Badge variant="destructive">Emergency</Badge>
                 )}
+                <PayerBadge payer={visit.payer} />
             </div>
             <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
                 {facts.map(([label, value]) => (

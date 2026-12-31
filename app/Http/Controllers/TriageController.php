@@ -44,7 +44,7 @@ class TriageController extends Controller
             ->with([
                 'patient:id,facility_id,branch_id,patient_number,name,surname,other_names,date_of_birth,age_years,age_estimated,sex,address,town,occupation',
                 'visit:id,facility_id,branch_id,patient_id,payer_id,emergency',
-                'visit.payer:id,facility_id,name',
+                'visit.payer:id,facility_id,name,type',
                 'visit.latestVital:id,facility_id,visit_id,recorded_at,temperature_c,pulse_rate,respiratory_rate,systolic_bp,diastolic_bp,oxygen_saturation,weight_kg,height_cm,pain_score,notes,abnormal_flags',
                 'room:id,facility_id,name',
                 'fromRoom:id,facility_id,name',
@@ -77,7 +77,7 @@ class TriageController extends Controller
                 ],
                 'visit' => [
                     'id' => $entry->visit->id,
-                    'payer' => $entry->visit->payer?->name,
+                    'payer' => $entry->visit->payer?->only(['name', 'type']),
                     'note' => null,
                     'procedures' => TriageProcedure::query()
                         ->where('visit_id', $entry->visit_id)

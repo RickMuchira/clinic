@@ -1,3 +1,4 @@
+import type { Payer } from '@/components/payer-badge';
 export type VitalValue = number | string | null;
 
 export type LatestVitals = {
@@ -37,7 +38,7 @@ export type TriageQueueEntry = {
     };
     visit: {
         id: string;
-        payer: string | null;
+        payer: Payer;
         note: string | null;
         procedures: Array<{
             id: string;

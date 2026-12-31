@@ -1,3 +1,5 @@
+import { isInsured, PayerBadge } from '@/components/payer-badge';
+import type { Payer } from '@/components/payer-badge';
 import { OrderAndSend } from '@/components/consultation/order-and-send';
 import type { DiagnosisRow } from '@/components/consultation/diagnoses-panel';
 import { DiagnosesPanel } from '@/components/consultation/diagnoses-panel';
@@ -134,6 +136,7 @@ type Visit = {
     id: string;
     started_at: string;
     emergency: boolean;
+    payer: Payer;
     patient: {
         id: string;
         name: string;
@@ -390,6 +393,16 @@ export default function ConsultationShow({
                         {visit.emergency && (
                             <Badge variant="destructive">Emergency</Badge>
                         )}
+                        <PayerBadge
+                            payer={visit.payer}
+                            hint={
+                                isInsured(visit.payer)
+                                    ? `Insurance: lab tests covered by ${visit.payer?.name}.`
+                                    : visit.emergency
+                                      ? 'Emergency: lab tests are not held for payment.'
+                                      : 'Cash: lab tests require payment before Lab.'
+                            }
+                        />
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" asChild>
