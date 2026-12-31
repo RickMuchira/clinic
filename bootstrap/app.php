@@ -16,6 +16,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust the proxy that dials the app directly (the v0 preview gateway, a load
+        // balancer, ...) for its RFC 7239 "Forwarded" header only. That header carries
+        // the public host and scheme; honouring X-Forwarded-Host instead would pick up
+        // the internal sandbox hostname, and trusting both makes Symfony reject the
+        // request when the two disagree. Without this, @vite emits unreachable
+        // http://sb-....vercel.run asset URLs and the SPA never loads.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_FORWARDED);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
