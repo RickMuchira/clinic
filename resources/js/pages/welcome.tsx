@@ -2,6 +2,12 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Moon, Sun } from 'lucide-react';
 import { useAppearance } from '@/hooks/use-appearance';
 import { dashboard, login } from '@/routes';
+import type { Auth } from '@/types/auth';
+
+type WelcomePageProps = {
+    auth: Auth;
+    name: string;
+};
 
 const flow = ['Reception', 'Triage', 'Consultation', 'Laboratory', 'Billing', 'Pharmacy'];
 
@@ -15,7 +21,7 @@ const glossy =
     'inline-flex min-h-11 items-center justify-center rounded-lg bg-primary bg-linear-to-b from-white/15 to-black/10 px-6 font-semibold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_8px_20px_rgb(30_77_64/0.25)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
 
 export default function Welcome() {
-    const { auth } = usePage().props;
+    const { auth, name } = usePage<WelcomePageProps>().props;
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const dark = resolvedAppearance === 'dark';
     const href = auth.user ? dashboard() : login();
@@ -27,7 +33,7 @@ export default function Welcome() {
             <div className="min-h-screen bg-background text-foreground">
                 <div className="mx-auto max-w-6xl px-6 py-5">
                     <header className="flex items-center justify-between">
-                        <span className="text-lg font-semibold">Clinic</span>
+                        <span className="text-lg font-semibold">{name}</span>
                         <button
                             type="button"
                             onClick={() => updateAppearance(dark ? 'light' : 'dark')}

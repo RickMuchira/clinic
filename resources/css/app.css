@@ -147,3 +147,21 @@
         @apply bg-background text-foreground;
     }
 }
+
+@media screen {
+    thead th {
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+    }
+
+    tbody tr:hover {
+        background-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+}
+
+@media screen and (max-width: 40rem) {
+    table {
+        display: block;
+        overflow-x: auto;
+    }
+}

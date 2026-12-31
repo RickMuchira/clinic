@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Activity,
     ChevronRight,
@@ -11,8 +11,8 @@ import {
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { PageHeader } from '@/components/page-header';
 import { dashboard } from '@/routes';
+import type { Auth } from '@/types/auth';
 
 type DashboardCard = {
     key: string;
@@ -23,6 +23,10 @@ type DashboardCard = {
 
 type DashboardProps = {
     cards: DashboardCard[];
+};
+
+type DashboardPageProps = {
+    auth: Auth;
 };
 
 // Sections arrive from the server in patient-flow order.
@@ -61,67 +65,96 @@ const sections: Record<
 };
 
 export default function Dashboard({ cards }: DashboardProps) {
+    const { auth } = usePage<DashboardPageProps>().props;
+    const stages = cards.filter((card) => card.key !== 'users');
+    const admin = cards.filter((card) => card.key === 'users');
+    const busy = stages.filter((card) => (card.count ?? 0) > 0);
+
     return (
         <>
             <Head title="Dashboard" />
 
-            <PageHeader
-                title="Dashboard"
-                description="Sections are listed in the order a patient moves through them."
-            />
+            <div className="max-w-6xl space-y-8">
+                <section className="rounded-2xl border border-sidebar-border bg-sidebar bg-linear-to-br from-white/10 to-transparent p-6 text-sidebar-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_16px_32px_rgb(18_48_42/0.2)] sm:p-8">
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                        Welcome, {auth.user?.name}
+                    </h1>
+                    {busy.length > 0 ? (
+                        <ul className="mt-5 flex flex-wrap gap-3">
+                            {busy.map((card) => (
+                                <li key={card.key}>
+                                    <Link
+                                        href={card.href}
+                                        className="flex min-h-11 items-center gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent px-4 py-2 outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                                    >
+                                        <span className="text-3xl font-semibold text-sidebar-primary tabular-nums">
+                                            {card.count}
+                                        </span>
+                                        <span className="text-sm">
+                                            {card.label}: {sections[card.key]?.counted}
+                                        </span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-2">No counted work is waiting right now.</p>
+                    )}
+                </section>
 
-            {cards.length === 0 ? (
-                <p className="text-muted-foreground">
-                    Your account has no work areas. Ask an administrator.
-                </p>
-            ) : (
-                <ul
-                    aria-label="Clinic sections"
-                    className="max-w-3xl divide-y overflow-hidden rounded-xl border bg-card"
-                >
-                    {cards.map((card) => {
-                        const section = sections[card.key];
-                        const Icon = section?.icon ?? ChevronRight;
+                {cards.length === 0 && (
+                    <p className="text-muted-foreground">
+                        Your account has no work areas. Ask an administrator.
+                    </p>
+                )}
 
-                        return (
-                            <li key={card.key}>
-                                <Link
-                                    href={card.href}
-                                    prefetch
-                                    className="flex min-h-18 items-center gap-4 px-4 py-3 outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
-                                >
-                                    <Icon
-                                        className="size-5 shrink-0 text-primary"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="grid flex-1">
-                                        <span className="font-semibold">
-                                            {card.label}
-                                        </span>
-                                        <span className="text-sm text-muted-foreground">
-                                            {section?.hint}
-                                        </span>
-                                    </span>
-                                    {card.count !== null && (
-                                        <span className="flex items-baseline gap-2 text-right">
-                                            <span className="text-2xl font-semibold tabular-nums">
-                                                {card.count}
+                {stages.length > 0 && (
+                    <section>
+                        <h2 className="mb-3 text-lg font-semibold">Patient flow</h2>
+                        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            {stages.map((card) => {
+                                const section = sections[card.key];
+                                const Icon = section?.icon ?? ChevronRight;
+
+                                return (
+                                    <li key={card.key}>
+                                        <Link
+                                            href={card.href}
+                                            prefetch
+                                            className="flex h-full min-h-36 flex-col justify-between gap-4 rounded-xl border bg-card p-5 outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            <span className="flex items-center gap-3 font-semibold">
+                                                <span className="grid size-10 place-items-center rounded-lg bg-accent text-accent-foreground">
+                                                    <Icon className="size-5" aria-hidden="true" />
+                                                </span>
+                                                {card.label}
                                             </span>
-                                            <span className="w-24 text-left text-sm text-muted-foreground">
-                                                {section?.counted}
-                                            </span>
-                                        </span>
-                                    )}
-                                    <ChevronRight
-                                        className="size-4 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
+                                            {card.count !== null && (
+                                                <span className="flex items-baseline gap-2">
+                                                    <span className="text-4xl font-semibold tabular-nums">{card.count}</span>
+                                                    <span className="text-sm text-muted-foreground">{section?.counted}</span>
+                                                </span>
+                                            )}
+                                            <span className="text-sm text-muted-foreground">{section?.hint}</span>
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </section>
+                )}
+
+                {admin.map((card) => (
+                    <Link
+                        key={card.key}
+                        href={card.href}
+                        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                        <Users className="size-4" aria-hidden="true" />
+                        Manage staff accounts
+                    </Link>
+                ))}
+            </div>
         </>
     );
 }
