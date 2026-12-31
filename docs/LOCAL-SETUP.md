@@ -98,6 +98,20 @@ grep -n "demo\." database/seeders/InteractiveDemoSeeder.php | head -40
 Role-specific accounts include demo.reception, demo.cashier, demo.admin,
 demo.nurse and demo.doctor. See that file for the demo password.
 
+Quick preview (v0 workspace)
+
+`npm run preview` (scripts/preview.sh) runs steps 2–8 above automatically
+and serves the app on <http://localhost:8000>. It only does work that is
+still missing, so it is safe to run on every start:
+
+- Inside the v0 sandbox it also installs PHP 8.3 and Composer when they are
+  missing, because system packages do not survive a sandbox restore.
+- It creates `.env`, the SQLite database and `InteractiveDemoSeeder` data
+  only when they are absent, and builds the frontend unless a Vite dev
+  server is already running (`public/hot`).
+- Outside the v0 sandbox it expects PHP 8.3 and Composer to be installed
+  already and stops with a pointer to this guide if they are not.
+
 Known issues on main
 These are pre-existing — don't chase them, they're not caused by your
 setup. See TEST-SETUP.md for detail.
